@@ -18,7 +18,7 @@ Welcome! This guide will help you make your first BambooHR API call in less than
 
 Before you begin, make sure you have:
 
-### 1. PHP 8.1 or Higher
+### 1. PHP 8.5 or Higher
 
 Check your PHP version:
 
@@ -29,19 +29,19 @@ php -v
 You should see something like:
 
 ```
-PHP 8.1.x (cli) ...
+PHP 8.5.x (cli) ...
 ```
 
-If your version is lower than 8.1, you'll need to upgrade PHP.
+If your version is lower than 8.5, you'll need to upgrade PHP.
 
 **Need to upgrade PHP?**
 
 ```bash
 # macOS (using Homebrew)
-brew install php@8.1
+brew install php@8.5
 
 # Ubuntu/Debian
-sudo apt-get install php8.1
+sudo apt-get install php8.5
 
 # Windows
 # Download from https://windows.php.net/download/
@@ -250,7 +250,7 @@ php your_first_api_call.php
 
 ```php
 // ✅ CORRECT - Use array access
-$employee = $api->getEmployee('firstName,lastName', '123');
+$employee = $api->getEmployee('123', 'firstName,lastName');
 echo $employee['firstName'];  // ← Array access with ['key']
 
 // ❌ WRONG - Don't use object methods
@@ -262,10 +262,10 @@ echo $employee->getFirstName();  // ← This will cause a fatal error!
 To get a specific employee's information:
 
 ```php
-// Important: Fields parameter comes FIRST, then employee ID
+// Employee ID first, then the fields to retrieve (SDK 3.0+)
 $employee = $employeesApi->getEmployee(
-    'firstName,lastName,workEmail,jobTitle,department',  // ← Fields to retrieve
-    '123'                                                 // ← Employee ID
+    '123',                                              // ← Employee ID
+    'firstName,lastName,workEmail,jobTitle,department'  // ← Fields to retrieve
 );
 
 // Access the data using array syntax
@@ -292,7 +292,7 @@ Common fields you can request:
 Not all employees have all fields. Handle missing data gracefully:
 
 ```php
-$employee = $employeesApi->getEmployee('firstName,mobilePhone', '123');
+$employee = $employeesApi->getEmployee('123', 'firstName,mobilePhone');
 
 // Use null coalescing operator for safe access
 $name = $employee['firstName'] ?? 'Unknown';
@@ -501,8 +501,8 @@ $employees = $directory['employees'] ?? [];
 ### Get Specific Employee
 
 ```php
-// Fields FIRST, then ID
-$employee = $employeesApi->getEmployee('firstName,lastName,workEmail', '123');
+// Employee ID first, then fields (SDK 3.0+)
+$employee = $employeesApi->getEmployee('123', 'firstName,lastName,workEmail');
 echo $employee['firstName'];  // Use array access
 ```
 

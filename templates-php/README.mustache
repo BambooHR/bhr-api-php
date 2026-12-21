@@ -5,7 +5,7 @@ Official PHP SDK for the BambooHR API. For complete API documentation, visit htt
 
 ### Requirements
 
-PHP 8.1 and later.
+PHP 8.5 and later.
 
 ### Composer
 
@@ -48,7 +48,7 @@ $client = (new ApiClient())
     ->build();
 
 // Use convenience methods to access APIs
-$employee = $client->employees()->getEmployee('firstName,lastName', '123');
+$employee = $client->employees()->getEmployee('123', 'firstName,lastName');
 $timeOffRequests = $client->timeOff()->getTimeOffRequests();
 ```
 
@@ -156,7 +156,7 @@ $client = (new ApiClient())
 try {
     // Get employee information
     // Note: getEmployee returns array<string,mixed>, use array access
-    $employee = $client->employees()->getEmployee('firstName,lastName', '123');
+    $employee = $client->employees()->getEmployee('123', 'firstName,lastName');
     echo "Employee: {$employee['firstName']} {$employee['lastName']}\n";
     
     // Get time off requests
@@ -201,7 +201,7 @@ If you're upgrading from an older version of the SDK or transitioning from direc
 **Returns are arrays, not objects:**
 ```php
 // ✓ Correct - use array access
-$employee = $api->getEmployee('firstName,lastName', '123');
+$employee = $api->getEmployee('123', 'firstName,lastName');
 echo $employee['firstName'];
 
 // ✗ Wrong - will cause fatal error

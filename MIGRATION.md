@@ -1,8 +1,56 @@
-# Migration Guide: PHP SDK v1 to v2
+# Migration Guide: PHP SDK
 
-This guide helps you migrate from the BambooHR PHP SDK v1 (or direct API usage) to v2.
+This guide covers upgrading from **v2 to v3** (below) and migrating from the BambooHR PHP SDK v1 (or direct API usage) to v2 ([jump to v1 → v2](#migrating-from-v1-to-v2)).
 
 > **New to the SDK?** If you're starting fresh (not migrating), see **[GETTING_STARTED.md](GETTING_STARTED.md)** for a step-by-step guide to making your first API call.
+
+## Upgrading from v2 to v3
+
+SDK 3.0 is regenerated from the current public OpenAPI spec and requires a newer PHP. Most code keeps working; check these first.
+
+### 1. PHP 8.5 or later
+
+`composer.json` now requires `php: ^8.5`. On PHP 8.1–8.4, stay on `bamboohr/api` `^2.0` until you can upgrade PHP.
+
+### 2. `getEmployee()` argument order changed
+
+The employee ID now comes **first**, and `fields` is optional:
+
+```php
+// v2
+$employee = $client->employees()->getEmployee('firstName,lastName,hireDate', $employeeId);
+
+// v3
+$employee = $client->employees()->getEmployee($employeeId, 'firstName,lastName,hireDate');
+```
+
+This does not raise a type error: both arguments are strings, so a v2-style call sends the field list as the employee ID and fails with a `ResourceNotFoundException` (404). Search your code for `getEmployee(` and swap the first two arguments.
+
+The third argument, `$only_current`, now defaults to `true` (was `false`). Pass `false` explicitly if you relied on future-dated values from history table fields.
+
+### 3. `getEmployee()` returns `GetEmployeeResponse`
+
+The return type changed from `BhrSdk\Model\Employee` to `BhrSdk\Model\GetEmployeeResponse`. Update any type hints or `instanceof` checks. It now returns every field you request:
+
+```php
+$employee = $client->employees()->getEmployee($employeeId, 'firstName,hireDate,displayName,customShirtSize');
+
+$employee->getFirstName();                       // fields the schema names have typed getters
+$employee->getHireDate();
+$employee->getAdditionalProperty('displayName');  // fields it does not name, incl. custom fields
+$employee['customShirtSize'];                     // array access by API field name works for both
+$employee->getAdditionalProperties();             // every unnamed field, keyed by API name
+```
+
+`setAdditionalProperty()` sends extra fields on request models, e.g. custom fields when updating an employee.
+
+### 4. Other generated classes
+
+Many models and some API methods were added, renamed or removed to match the spec. Fields typed as a union of plain types (for example the field `id` from `listFields()`, an int or a dotted string) are now returned as plain values instead of empty objects. If something you import no longer exists, check `lib/Api/` and `lib/Model/` or your IDE's autocomplete for its new name, and see [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
+
+---
+
+# Migrating from v1 to v2
 
 ## Table of Contents
 
@@ -19,26 +67,25 @@ This guide helps you migrate from the BambooHR PHP SDK v1 (or direct API usage) 
 ## ⚠️ Important Notes
 
 ### Return Types
-Many SDK methods return **arrays**, not objects. Always use array access:
+`getEmployee()` returns a `GetEmployeeResponse` model. Use its getters, or array access with the API field name:
 
 ```php
-// ✅ Correct
-$employee = $api->getEmployee('firstName,lastName', '123');
-echo $employee['firstName'];
-
-// ❌ Wrong - will cause fatal error
-echo $employee->getFirstName();
+$employee = $api->getEmployee('123', 'firstName,lastName,displayName');
+echo $employee->getFirstName();              // typed getter for a field the schema names
+echo $employee['firstName'];                 // array access by API field name also works
+echo $employee['displayName'];               // fields the schema does not name (incl. custom fields)
+print_r($employee->getAdditionalProperties());
 ```
 
 ### Parameter Order
-Some methods have **fields before ID** (different from v1):
+In SDK 3.0, `getEmployee()` takes the **employee ID first**, then the fields:
 
 ```php
-// ✅ Correct - fields first, then ID
-$employee = $api->getEmployee('firstName,lastName', '123');
-
-// ❌ Wrong - will fail
+// ✅ Correct (3.0+) - ID first, then fields
 $employee = $api->getEmployee('123', 'firstName,lastName');
+
+// ❌ Wrong in 3.0 - this is the 2.x order; it requests an employee whose ID is the field list
+$employee = $api->getEmployee('firstName,lastName', '123');
 ```
 
 ### Known SDK Limitations
@@ -230,7 +277,7 @@ $client = (new ApiClient())
     ->build();
 
 $employeesApi = $client->employees();
-$employee = $employeesApi->getEmployee('firstName,lastName,workEmail', '123');
+$employee = $employeesApi->getEmployee('123', 'firstName,lastName,workEmail');
 ```
 
 ### Creating/Updating Employees
@@ -364,7 +411,7 @@ use BhrSdk\ApiException;
 
 try {
     // Note: getEmployee returns array<string,mixed>, use array access
-    $employee = $employeesApi->getEmployee('firstName,lastName', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName');
     echo "Name: {$employee['firstName']} {$employee['lastName']}";
 } catch (ApiException $e) {
     $statusCode = $e->getCode();
@@ -534,7 +581,7 @@ The SDK provides **two approaches** for error handling: single catch with switch
 use BhrSdk\ApiException;
 
 try {
-    $employee = $employeesApi->getEmployee('firstName,lastName', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName');
     
 } catch (ApiException $e) {
     $statusCode = $e->getCode();
@@ -573,7 +620,7 @@ use BhrSdk\Exceptions\ResourceNotFoundException;
 use BhrSdk\Exceptions\RateLimitExceededException;
 
 try {
-    $employee = $employeesApi->getEmployee('firstName,lastName', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName');
     
 } catch (BadRequestException $e) {
     // 400 - Invalid request parameters
@@ -651,7 +698,7 @@ Each specific exception provides:
 
 ```php
 try {
-    $employee = $employeesApi->getEmployee('firstName,lastName', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName');
 } catch (BadRequestException $e) {
     echo "Error: {$e->getMessage()}\n\n";
     
@@ -681,7 +728,7 @@ function getEmployee($id) {
         ->forCompany('mycompany')
         ->build();
     
-    return $client->employees()->getEmployee('firstName,lastName', $id);
+    return $client->employees()->getEmployee($id, 'firstName,lastName');
 }
 ```
 
@@ -698,7 +745,7 @@ class BambooHRService {
     }
     
     public function getEmployee(string $id): array {
-        return $this->client->employees()->getEmployee('firstName,lastName', $id);
+        return $this->client->employees()->getEmployee($id, 'firstName,lastName');
     }
 }
 ```
@@ -766,7 +813,7 @@ $client->getConfig()->setRetryableStatusCodes([429, 500, 502, 503]);
 function manualRetry($api, $id) {
     for ($i = 0; $i < 3; $i++) {
         try {
-            return $api->getEmployee('firstName,lastName', $id);
+            return $api->getEmployee($id, 'firstName,lastName');
         } catch (ApiException $e) {
             if ($i === 2) throw $e;
             sleep(pow(2, $i));
@@ -815,7 +862,7 @@ class BambooHRClient implements BambooHRClientInterface {
     }
     
     public function getEmployee(string $id): array {
-        return $this->client->employees()->getEmployee('firstName,lastName', $id);
+        return $this->client->employees()->getEmployee($id, 'firstName,lastName');
     }
 }
 
@@ -910,7 +957,7 @@ try {
     $employeesApi = $client->employees();
     
     // Get employee
-    $employee = $employeesApi->getEmployee('firstName,lastName,jobTitle', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName,jobTitle');
     echo "Employee: {$employee['firstName']} {$employee['lastName']}\n";
     
     // Update employee
@@ -975,7 +1022,7 @@ function updateStoredTokens(string $userId, string $accessToken, string $refresh
 | Task | Old (v1) | New (v2) |
 |------|----------|----------|
 | Initialize | `new BambooAPI($sub, $key)` | `(new ApiClient())->withApiKey($key)->forCompany($sub)->build()` |
-| Get Employee | `$bamboo->getEmployee($id)` | `$client->employees()->getEmployee($fields, $id)` |
+| Get Employee | `$bamboo->getEmployee($id)` | `$client->employees()->getEmployee($id, $fields)` |
 | Update Employee | `$bamboo->updateEmployee($id, $data)` | `$client->employees()->updateEmployee($id, $request)` |
 | OAuth | Not supported | `->withOAuth($token)` or `->withOAuthRefresh(...)` |
 | Error Handling | `BambooHTTPException` | `ApiException` |

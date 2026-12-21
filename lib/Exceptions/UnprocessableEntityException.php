@@ -2,7 +2,7 @@
 declare(strict_types=1);
 /**
  * UnprocessableEntity Exception
- * PHP version 8.1
+ * PHP version 8.5
  *
  * @category Class
  * @package  BhrSdk\Exceptions

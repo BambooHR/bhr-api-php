@@ -218,6 +218,53 @@ class {{classname}} {{#parentSchema}}extends {{{parent}}}{{/parentSchema}}{{^par
 	 */
 	protected $container = [];
 	{{/parentSchema}}
+	{{#isAdditionalPropertiesTrue}}
+
+	/**
+	 * Values for keys the schema does not name, keyed by their API name.
+	 *
+	 * The schema allows additional properties (for example custom or
+	 * company-configured fields), so keys outside the declared properties
+	 * are kept here instead of being dropped during deserialization.
+	 *
+	 * @var array<string, mixed>
+	 */
+	protected array $additionalProperties = [];
+
+	/**
+	 * Gets every value whose key the schema does not name, keyed by API name.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function getAdditionalProperties(): array {
+		return $this->additionalProperties;
+	}
+
+	/**
+	 * Gets one value whose key the schema does not name, or null if absent.
+	 *
+	 * @param string $name The field's API name, e.g. 'displayName' or 'customShirtSize'
+	 *
+	 * @return mixed
+	 */
+	public function getAdditionalProperty(string $name): mixed {
+		return $this->additionalProperties[$name] ?? null;
+	}
+
+	/**
+	 * Sets a value whose key the schema does not name. It is sent as-is on serialization.
+	 *
+	 * @param string $name  The field's API name
+	 * @param mixed  $value The value
+	 *
+	 * @return self
+	 */
+	public function setAdditionalProperty(string $name, mixed $value): self {
+		$this->additionalProperties[$name] = $value;
+
+		return $this;
+	}
+	{{/isAdditionalPropertiesTrue}}
 
 	/**
 	 * Constructor
@@ -465,7 +512,33 @@ class {{classname}} {{#parentSchema}}extends {{{parent}}}{{/parentSchema}}{{^par
 	 * @return boolean
 	 */
 	public function offsetExists($offset): bool {
+		$offset = $this->resolveOffset($offset);
+		{{#isAdditionalPropertiesTrue}}
+		if (!isset($this->container[$offset]) && !array_key_exists($offset, static::openApiTypes())) {
+			return isset($this->additionalProperties[$offset]);
+		}
+
+		{{/isAdditionalPropertiesTrue}}
 		return isset($this->container[$offset]);
+	}
+
+	/**
+	 * Maps an API field name (e.g. 'firstName') to its property name (e.g. 'first_name'),
+	 * so array access works with either. Other offsets are returned unchanged.
+	 *
+	 * @param mixed $offset Offset
+	 *
+	 * @return mixed
+	 */
+	protected function resolveOffset($offset) {
+		if (is_string($offset) && !array_key_exists($offset, static::openApiTypes())) {
+			$property = array_search($offset, static::attributeMap(), true);
+			if ($property !== false) {
+				return $property;
+			}
+		}
+
+		return $offset;
 	}
 
 	/**
@@ -477,6 +550,13 @@ class {{classname}} {{#parentSchema}}extends {{{parent}}}{{/parentSchema}}{{^par
 	 */
 	#[\ReturnTypeWillChange]
 	public function offsetGet($offset) {
+		$offset = $this->resolveOffset($offset);
+		{{#isAdditionalPropertiesTrue}}
+		if (!isset($this->container[$offset]) && !array_key_exists($offset, static::openApiTypes())) {
+			return $this->additionalProperties[$offset] ?? null;
+		}
+
+		{{/isAdditionalPropertiesTrue}}
 		return $this->container[$offset] ?? null;
 	}
 
@@ -492,7 +572,7 @@ class {{classname}} {{#parentSchema}}extends {{{parent}}}{{/parentSchema}}{{^par
 		if (is_null($offset)) {
 			$this->container[] = $value;
 		} else {
-			$this->container[$offset] = $value;
+			$this->container[$this->resolveOffset($offset)] = $value;
 		}
 	}
 
@@ -504,6 +584,10 @@ class {{classname}} {{#parentSchema}}extends {{{parent}}}{{/parentSchema}}{{^par
 	 * @return void
 	 */
 	public function offsetUnset($offset): void {
+		$offset = $this->resolveOffset($offset);
+		{{#isAdditionalPropertiesTrue}}
+		unset($this->additionalProperties[$offset]);
+		{{/isAdditionalPropertiesTrue}}
 		unset($this->container[$offset]);
 	}
 

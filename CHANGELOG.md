@@ -7,9 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-21
+
 ### Added
 
 - Changelog file to track version history
+- Models whose schema allows additional properties (22, including `GetEmployeeResponse` and `Employee`) now keep fields the schema does not name — such as `displayName` or company custom fields — available via `getAdditionalProperties()`, `getAdditionalProperty($name)` and array access (`$employee['displayName']`). `setAdditionalProperty()` sends extra fields on requests, e.g. custom fields in `updateEmployee`.
+- Model array access accepts API field names as well as property names, so `$employee['firstName']` and `$employee['first_name']` both work (previously only the snake_case name did, and the documented camelCase form returned `null`).
+
+### Changed
+
+- **BREAKING**: Minimum PHP version raised from 8.1 to 8.5.
+- **BREAKING**: Regenerated from the latest public OpenAPI spec with OpenAPI Generator 7.28.0 (was 7.16.0). `getEmployee()` now returns `GetEmployeeResponse` instead of `Employee`; other models were added, renamed or removed to match the spec.
+- **BREAKING**: `getEmployee()` arguments are now `($id, $fields = null, $only_current = true)` (was `($fields, $id, $only_current = false)`), because `fields` became optional in the spec. Existing calls that pass the field list first will request the wrong employee. See the v2 → v3 section of [MIGRATION.md](MIGRATION.md).
+- Fields absent from a response are no longer serialized back as `null`; only fields the API actually returned (including explicit `null`s) appear in `jsonSerialize()` output.
+
+### Fixed
+
+- `getEmployee()` returned only `firstName` and `lastName` regardless of the requested `fields` (BUGS-38012). Nullable `oneOf` fields are now plain scalars, and unnamed fields are no longer dropped.
+- Values typed as a union of plain types (e.g. field metadata `id`, which is an integer or a dotted string) were deserialized into empty objects; they are now returned as the decoded value.
 
 ## [2.0.2] - 2026-07-09
 
@@ -103,7 +119,8 @@ For changes in version 1.x.x and earlier, please refer to the git commit history
 
 ## Version History Links
 
-[Unreleased]: https://github.com/BambooHR/bhr-api-php/compare/v2.0.2...HEAD
+[Unreleased]: https://github.com/BambooHR/bhr-api-php/compare/v3.0.0...HEAD
+[3.0.0]: https://github.com/BambooHR/bhr-api-php/compare/v2.0.2...v3.0.0
 [2.0.2]: https://github.com/BambooHR/bhr-api-php/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/BambooHR/bhr-api-php/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/BambooHR/bhr-api-php/releases/tag/v2.0.0

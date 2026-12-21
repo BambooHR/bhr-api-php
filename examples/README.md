@@ -170,7 +170,7 @@ An employee onboarding dashboard that:
 
 ### Prerequisites
 
-1. **PHP 8.1+** is required
+1. **PHP 8.5+** is required
    ```bash
    php -v  # Check your version
    ```
@@ -306,16 +306,16 @@ echo $BAMBOO_API_KEY
 ```
 
 ### PHP version errors
-**Solution:** SDK v2 requires PHP 8.1+. Upgrade your PHP:
+**Solution:** SDK v2 requires PHP 8.5+. Upgrade your PHP:
 ```bash
 # Check version
 php -v
 
 # Ubuntu/Debian
-sudo apt-get install php8.1
+sudo apt-get install php8.5
 
 # macOS (Homebrew)
-brew install php@8.1
+brew install php@8.5
 ```
 
 ### OAuth token refresh not working

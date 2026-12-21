@@ -4,14 +4,14 @@
 OPENAPI_SPEC_PATH ?= specs/public.yaml
 
 # OpenAPI Generator Docker image
-OPENAPI_GENERATOR_IMAGE ?= openapitools/openapi-generator-cli:v7.16.0
+OPENAPI_GENERATOR_IMAGE ?= openapitools/openapi-generator-cli:v7.28.0
 
 # Set default PHP version
-PHP_VERSION ?= 8.1
+PHP_VERSION ?= 8.5
 
 # Package information
 PACKAGE_NAME = BhrSdk
-PACKAGE_VERSION = 2.0.2
+PACKAGE_VERSION = 3.0.0
 PACKAGE_URL = https://www.bamboohr.com/
 DEVELOPER_URL = https://github.com/BambooHR/bhr-api-php
 DEVELOPER = BambooHR

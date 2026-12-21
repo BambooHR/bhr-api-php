@@ -94,6 +94,15 @@ class ObjectSerializer {
 						$values[$data::attributeMap()[$property]] = self::sanitizeForSerialization($value, $openApiType, $formats[$property]);
 					}
 				}
+				// Models whose schema allows additional properties carry the keys it
+				// does not name (custom fields etc.); send them, never over a named one.
+				if (method_exists($data, 'getAdditionalProperties')) {
+					foreach ($data->getAdditionalProperties() as $name => $value) {
+						if (!array_key_exists($name, $values)) {
+							$values[$name] = self::sanitizeForSerialization($value);
+						}
+					}
+				}
 			} else {
 				if (is_iterable($data) || $data instanceof \Traversable) {
 					foreach ($data as $property => $value) {
@@ -495,6 +504,14 @@ class ObjectSerializer {
 			}
 			return $data;
 		} else {
+			// A model with no declared properties is a oneOf/anyOf union of plain
+			// types (e.g. a field id that is int|string). It cannot hold a value,
+			// so return the decoded value itself. An object sent to a model that
+			// allows additional properties still gets built, to keep those keys.
+			if ($class::openApiTypes() === [] && !(is_object($data) && method_exists($class, 'setAdditionalProperty'))) {
+				return is_object($data) || is_array($data) ? json_decode((string) json_encode($data), true) : $data;
+			}
+
 			$data = is_string($data) ? json_decode($data) : $data;
 
 			if (is_array($data)) {
@@ -519,7 +536,15 @@ class ObjectSerializer {
 					continue;
 				}
 
-				if (!isset($data->{$instance::attributeMap()[$property]})) {
+				$apiName = $instance::attributeMap()[$property];
+
+				// An absent key stays unset, so it is not confused with an explicit
+				// null (the API omits fields the caller cannot view).
+				if (!property_exists($data, $apiName)) {
+					continue;
+				}
+
+				if (null === $data->{$apiName}) {
 					if ($instance::isNullable($property)) {
 						$instance->$propertySetter(null);
 					}
@@ -527,9 +552,20 @@ class ObjectSerializer {
 					continue;
 				}
 
-				if (isset($data->{$instance::attributeMap()[$property]})) {
-					$propertyValue = $data->{$instance::attributeMap()[$property]};
-					$instance->$propertySetter(self::deserialize($propertyValue, $type, null));
+				$instance->$propertySetter(self::deserialize($data->{$apiName}, $type, null));
+			}
+
+			// Keep keys the schema does not name when it allows additional
+			// properties (e.g. displayName or custom fields on get-employee).
+			if (method_exists($instance, 'setAdditionalProperty')) {
+				$known = array_flip($instance::attributeMap());
+				foreach (get_object_vars($data) as $name => $value) {
+					if (!isset($known[$name])) {
+						$instance->setAdditionalProperty(
+							(string) $name,
+							is_object($value) || is_array($value) ? json_decode((string) json_encode($value), true) : $value
+						);
+					}
 				}
 			}
 			return $instance;

@@ -29,7 +29,7 @@ class EmployeeService {
 	
 	public function getEmployeeName(string $employeeId): string {
 		$employeesApi = $this->client->employees();
-		$employee = $employeesApi->getEmployee('firstName,lastName', $employeeId);
+		$employee = $employeesApi->getEmployee($employeeId, 'firstName,lastName');
 		
 		return ($employee['firstName'] ?? '') . ' ' . ($employee['lastName'] ?? '');
 	}
@@ -37,7 +37,7 @@ class EmployeeService {
 	public function isEmployeeActive(string $employeeId): bool {
 		try {
 			$employeesApi = $this->client->employees();
-			$employee = $employeesApi->getEmployee('status', $employeeId);
+			$employee = $employeesApi->getEmployee($employeeId, 'status');
 			return ($employee['status'] ?? '') === 'Active';
 		} catch (ApiException $e) {
 			if ($e->getCode() === 404) {
@@ -124,7 +124,7 @@ class BambooHRService implements BambooHRServiceInterface {
 	
 	public function getEmployee(string $id): array {
 		$employeesApi = $this->client->employees();
-		$employee = $employeesApi->getEmployee('firstName,lastName,workEmail', $id);
+		$employee = $employeesApi->getEmployee($id, 'firstName,lastName,workEmail');
 		
 		return [
 			'id' => $id,
@@ -378,7 +378,7 @@ class EmployeeApiIntegrationTest extends BambooHRIntegrationTest {
             $employeesApi->updateEmployee($employeeId, $request);
             
             // Verify
-            $employee = $employeesApi->getEmployee('jobTitle', $employeeId);
+            $employee = $employeesApi->getEmployee($employeeId, 'jobTitle');
             $this->assertEquals('Tester', $employee->getJobTitle());
             
         } finally {

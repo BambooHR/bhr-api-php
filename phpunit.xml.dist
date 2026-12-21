@@ -11,6 +11,7 @@
     <testsuite name="tests">
       <directory>./test/Api</directory>
       <directory>./test/Client</directory>
+      <directory>./test/Serialization</directory>
     </testsuite>
   </testsuites>
   <php>

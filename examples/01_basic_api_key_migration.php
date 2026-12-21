@@ -77,8 +77,8 @@ function newWay_getEmployee(string $subdomain, string $apiKey, string $employeeI
 	
 	// Fetch the employee with specific fields
 	return $employeesApi->getEmployee(
-		'firstName,lastName,workEmail,jobTitle,department,hireDate',
-		$employeeId
+		$employeeId,
+		'firstName,lastName,workEmail,jobTitle,department,hireDate'
 	);
 }
 
@@ -130,7 +130,7 @@ echo "\n=== Benefits of SDK v2 ===\n\n";
 
 echo "Improvements over SDK v1 (BambooAPI):\n";
 echo "✓ OAuth 2.0 support with automatic token refresh\n";
-echo "✓ PHP 8.1+ with strict types and modern features\n";
+echo "✓ PHP 8.5+ with strict types and modern features\n";
 echo "✓ Specific exception types (BadRequestException, etc.)\n";
 echo "✓ Built-in retry with exponential backoff\n";
 echo "✓ Comprehensive error context (getPotentialCauses, getDebuggingTips)\n";
