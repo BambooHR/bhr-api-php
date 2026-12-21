@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **BREAKING**: Minimum PHP version raised from 8.1 to 8.5.
 - **BREAKING**: Regenerated from the latest public OpenAPI spec with OpenAPI Generator 7.28.0 (was 7.16.0). `getEmployee()` now returns `GetEmployeeResponse` instead of `Employee`; other models were added, renamed or removed to match the spec.
 - **BREAKING**: `getEmployee()` arguments are now `($id, $fields = null, $only_current = true)` (was `($fields, $id, $only_current = false)`), because `fields` became optional in the spec. Existing calls that pass the field list first will request the wrong employee. See the v2 → v3 section of [MIGRATION.md](MIGRATION.md).
+- **BREAKING**: 77 API methods were renamed or moved to match the spec's operation IDs (e.g. `addEmployee()` → `createEmployee()`, `getEmployeesList()` → `listEmployees()`, `accountInformation()->metadataGetAListOfFields()` → `fieldMetadata()->listFields()`). No endpoints were removed. The `tabularData()` and `lastChangeInformation()` accessors were removed in favour of `employeeTables()` and `changeTracking()`. See MIGRATION.md for the full map.
+- **BREAKING**: `login()` and `requestCustomReport()` also take their required arguments first now.
 - Fields absent from a response are no longer serialized back as `null`; only fields the API actually returned (including explicit `null`s) appear in `jsonSerialize()` output.
 
 ### Fixed

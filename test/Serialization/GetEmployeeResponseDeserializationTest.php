@@ -3,10 +3,11 @@
  * GetEmployeeResponseDeserializationTest
  * PHP version 8.5
  *
- * Regression coverage for BUGS-38012: getEmployee() returned only firstName and
- * lastName. Named fields came back as empty oneOf wrappers, and fields the schema
- * does not name (displayName, custom fields) were dropped. The behaviour under test
- * lives in templates-php/ObjectSerializer.mustache and model_generic.mustache.
+ * getEmployee() used to return only firstName and lastName: the response model named
+ * just those fields and the serializer drops keys a model does not declare. These cover
+ * the template behaviour that fixes it (templates-php/ObjectSerializer.mustache and
+ * model_generic.mustache): unnamed fields are kept, union-typed values stay plain, and
+ * absent fields are not serialized as null.
  *
  * @category Class
  * @package  BhrSdk\Test\Serialization
