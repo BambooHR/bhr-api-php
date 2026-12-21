@@ -32,7 +32,7 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: "8.1"
+          php-version: "8.5"
           tools: composer
           coverage: none
 
@@ -49,7 +49,7 @@ jobs:
         run: composer install --prefer-source --no-progress --no-interaction
 
       - name: Pull OpenAPI Generator Docker image
-        run: docker pull openapitools/openapi-generator-cli:v7.16.0
+        run: docker pull openapitools/openapi-generator-cli:v7.28.0
 
       - name: Generate SDK from committed spec
         run: make generate

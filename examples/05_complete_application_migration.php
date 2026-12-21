@@ -172,8 +172,8 @@ class NewOnboardingDashboard {
 	public function getEmployeeDetails(string $employeeId) {
 		$employeesApi = $this->client->employees();
 		return $employeesApi->getEmployee(
-			'firstName,lastName,hireDate,department,jobTitle,workEmail,mobilePhone',
-			$employeeId
+			$employeeId,
+			'firstName,lastName,hireDate,department,jobTitle,workEmail,mobilePhone'
 		);
 	}
 	
@@ -379,14 +379,14 @@ echo str_repeat('=', 70) . "\n\n";
 
 echo "Preparation:\n";
 echo "□ Install SDK v2: composer require bamboohr/bhr-api-php:^2.0\n";
-echo "□ Update PHP to 8.1+ (from 7.4)\n";
+echo "□ Update PHP to 8.5+ (from 7.4)\n";
 echo "□ Review breaking changes in MIGRATION.md\n\n";
 
 echo "Code Updates:\n";
 echo "□ Update namespaces: BambooHR\\API → BhrSdk\n";
 echo "□ Replace: new BambooAPI() → (new ApiClient())->build()\n";
 echo "□ Update exceptions: BambooHTTPException → ApiException\n";
-echo "□ Add field parameters: getEmployee('123') → getEmployee('fields', '123')\n";
+echo "□ Add field parameters: getEmployee('123') → getEmployee('123', 'fields')\n";
 echo "□ Update method calls per MIGRATION.md mapping\n";
 echo "□ Use array access instead of object methods on responses\n\n";
 

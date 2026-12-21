@@ -232,8 +232,8 @@ $employees = [];
 foreach ($employeeIds as $id) {
     try {
         $employees[] = $employeesApi->getEmployee(
-            'firstName,lastName,workEmail',
-            (string)$id
+            (string)$id,
+            'firstName,lastName,workEmail'
         );
     } catch (ApiException $e) {
         if ($e->getCode() !== 404) {
@@ -298,7 +298,7 @@ echo "  ✓ OAuth 2.0 support with automatic token refresh\n";
 echo "  ✓ Built-in retry with exponential backoff\n";
 echo "  ✓ Specific exception types (BadRequestException, etc.)\n";
 echo "  ✓ getPotentialCauses() and getDebuggingTips() on errors\n";
-echo "  ✓ PHP 8.1+ features (enums, union types, named params)\n\n";
+echo "  ✓ PHP 8.5+ features (enums, union types, named params)\n\n";
 
 echo "Developer Experience:\n";
 echo "  ✓ Fluent builder pattern for configuration\n";

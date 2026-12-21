@@ -58,7 +58,7 @@ function newWay_errorHandling() {
 	
 	try {
 		// This will fail - employee doesn't exist
-		$employee = $employeesApi->getEmployee('firstName,lastName', '999999');
+		$employee = $employeesApi->getEmployee('999999', 'firstName,lastName');
 		
 		echo "Employee found: {$employee['firstName']}\n";
 		
@@ -133,7 +133,7 @@ function specificExceptions_errorHandling() {
 	$employeesApi = $client->employees();
 	
 	try {
-		$employee = $employeesApi->getEmployee('firstName,lastName', '999999');
+		$employee = $employeesApi->getEmployee('999999', 'firstName,lastName');
 		echo "Employee found: {$employee['firstName']}\n";
 		
 	} catch (BadRequestException $e) {
@@ -236,7 +236,7 @@ $client->getConfig()->setRetryableStatusCodes([429, 500, 502, 503]);
 
 // Now all API calls automatically retry on configured status codes
 $employeesApi = $client->employees();
-$employee = $employeesApi->getEmployee('firstName,lastName', '123');
+$employee = $employeesApi->getEmployee('123', 'firstName,lastName');
 // If this fails with 429, 500, 502, or 503, it will automatically retry
 // with exponential backoff: 1s, 2s, 4s...
 
@@ -251,7 +251,7 @@ function getEmployeeWithCustomRetry($api, $id, $maxRetries = 3): ?array {
     
     while ($attempt < $maxRetries) {
         try {
-            return $api->getEmployee('firstName,lastName', $id);
+            return $api->getEmployee($id, 'firstName,lastName');
             
         } catch (ApiException $e) {
             $attempt++;
@@ -281,7 +281,7 @@ PHP;
 	echo <<<'PHP'
 function getEmployeeOrDefault($api, $id): array {
     try {
-        $employee = $api->getEmployee('firstName,lastName,workEmail', $id);
+        $employee = $api->getEmployee($id, 'firstName,lastName,workEmail');
         
         return [
             'success' => true,
@@ -341,7 +341,7 @@ class BambooErrorHandler {
 $errorHandler = new BambooErrorHandler($logger);
 
 try {
-    $employee = $api->getEmployee('firstName,lastName', $id);
+    $employee = $api->getEmployee($id, 'firstName,lastName');
 } catch (ApiException $e) {
     $errorHandler->handle($e, "Fetching employee {$id}");
     throw $e; // Re-throw if needed

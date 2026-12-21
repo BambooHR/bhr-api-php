@@ -3,7 +3,7 @@
 # Project Overview
 - Project name: BambooHR PHP SDK
 - What it does: Official PHP SDK providing a type-safe, fluent interface to the BambooHR REST API with auto-generated client classes, fluent builder pattern, automatic token refresh, and retry logic
-- Primary language: PHP 8.1+
+- Primary language: PHP 8.5+
 
 # Tech Stack
 - Framework: Client SDK (no web framework); fluent builder pattern wrapping auto-generated OpenAPI client

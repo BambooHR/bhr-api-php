@@ -45,8 +45,8 @@ try {
     // Get employee with specific fields
     // Remember: fields come FIRST, then ID
     $employee = $employeesApi->getEmployee(
-        'firstName,lastName,workEmail,jobTitle,department,hireDate,employmentStatus',
-        '123'  // Employee ID
+        '123',  // Employee ID
+        'firstName,lastName,workEmail,jobTitle,department,hireDate,employmentStatus'
     );
     
     // Access data using array syntax
@@ -106,8 +106,8 @@ $employeesApi = $client->employees();
 foreach ($employeeIds as $id) {
     try {
         $employee = $employeesApi->getEmployee(
-            'firstName,lastName,workEmail',
-            $id
+            $id,
+            'firstName,lastName,workEmail'
         );
         
         $employeesData[] = [
@@ -154,7 +154,7 @@ try {
     echo "Employee updated successfully\n";
     
     // Verify the update
-    $updated = $employeesApi->getEmployee('jobTitle,department', '123');
+    $updated = $employeesApi->getEmployee('123', 'jobTitle,department');
     echo "New title: {$updated['jobTitle']}\n";
     echo "New department: {$updated['department']}\n";
     
@@ -736,8 +736,8 @@ try {
         try {
             // Get full employee data
             $fullData = $employeesApi->getEmployee(
-                'firstName,lastName,workEmail,jobTitle,department,hireDate',
-                (string)$employeeId
+                (string)$employeeId,
+                'firstName,lastName,workEmail,jobTitle,department,hireDate'
             );
             
             $allEmployeeData[] = $fullData;
@@ -814,7 +814,7 @@ function apiCallWithRetry(callable $apiCall, int $maxRetries = 3): mixed
 // Usage
 try {
     $employee = apiCallWithRetry(function() use ($employeesApi) {
-        return $employeesApi->getEmployee('firstName,lastName', '123');
+        return $employeesApi->getEmployee('123', 'firstName,lastName');
     });
     
     echo "Employee: {$employee['firstName']} {$employee['lastName']}\n";

@@ -1,8 +1,159 @@
-# Migration Guide: PHP SDK v1 to v2
+# Migration Guide: PHP SDK
 
-This guide helps you migrate from the BambooHR PHP SDK v1 (or direct API usage) to v2.
+This guide covers upgrading from **v2 to v3** (below) and migrating from the BambooHR PHP SDK v1 (or direct API usage) to v2 ([jump to v1 → v2](#migrating-from-v1-to-v2)).
 
 > **New to the SDK?** If you're starting fresh (not migrating), see **[GETTING_STARTED.md](GETTING_STARTED.md)** for a step-by-step guide to making your first API call.
+
+## Upgrading from v2 to v3
+
+SDK 3.0 is regenerated from the current public OpenAPI spec and requires a newer PHP. Most code keeps working; check these first.
+
+### 1. PHP 8.5 or later
+
+`composer.json` now requires `php: ^8.5`. On PHP 8.1–8.4, stay on `bamboohr/api` `^2.0` until you can upgrade PHP.
+
+### 2. `getEmployee()` argument order changed
+
+The employee ID now comes **first**, and `fields` is optional:
+
+```php
+// v2
+$employee = $client->employees()->getEmployee('firstName,lastName,hireDate', $employeeId);
+
+// v3
+$employee = $client->employees()->getEmployee($employeeId, 'firstName,lastName,hireDate');
+```
+
+This does not raise a type error: both arguments are strings, so a v2-style call sends the field list as the employee ID and fails with a `ResourceNotFoundException` (404). Search your code for `getEmployee(` and swap the first two arguments.
+
+The third argument, `$only_current`, now defaults to `true` (was `false`). Pass `false` explicitly if you relied on future-dated values from history table fields.
+
+### 3. `getEmployee()` returns `GetEmployeeResponse`
+
+The return type changed from `BhrSdk\Model\Employee` to `BhrSdk\Model\GetEmployeeResponse`. Update any type hints or `instanceof` checks. It now returns every field you request:
+
+```php
+$employee = $client->employees()->getEmployee($employeeId, 'firstName,hireDate,displayName,customShirtSize');
+
+$employee->getFirstName();                       // fields the schema names have typed getters
+$employee->getHireDate();
+$employee->getAdditionalProperty('displayName');  // fields it does not name, incl. custom fields
+$employee['customShirtSize'];                     // array access by API field name works for both
+$employee->getAdditionalProperties();             // every unnamed field, keyed by API name
+```
+
+`setAdditionalProperty()` sends extra fields on request models, e.g. custom fields when updating an employee.
+
+### 4. Other methods with a new argument order
+
+Like `getEmployee()`, these now take their required arguments first:
+
+```php
+// login: application key, user and password are now the first three arguments
+$api->login($applicationKey, $user, $password);   // v2: login($accept, $applicationKey, $user, $password)
+
+// requestCustomReport: the report request body comes first, format is optional
+$api->requestCustomReport($request, null, 'JSON'); // v2: requestCustomReport('JSON', $request)
+```
+
+Several other methods gained optional parameters or new defaults, for example `listReports()` now defaults to `$page = 1, $page_size = 500`. These do not break existing calls.
+
+### 5. Renamed methods and API classes
+
+Method names now follow the spec's current operation IDs. Every 2.x endpoint is still available, but 77 methods were renamed or moved to a different API class. `$client->tabularData()` and `$client->lastChangeInformation()` were removed; their methods are now under `$client->changeTracking()` and `$client->employeeTables()`.
+
+<details>
+<summary>Full 2.x → 3.0 method map (77 methods)</summary>
+
+| 2.x | 3.0 | Endpoint |
+|---|---|---|
+| `accountInformation()->getListOfUsers()` | `accountInformation()->listUsers()` | `GET /api/v1/meta/users` |
+| `accountInformation()->metadataAddOrUpdateValuesForListFields()` | `fieldMetadata()->updateListFieldValues()` | `PUT /api/v1/meta/lists/{listFieldId}` |
+| `accountInformation()->metadataGetAListOfFields()` | `fieldMetadata()->listFields()` | `GET /api/v1/meta/fields` |
+| `accountInformation()->metadataGetAListOfTabularFields()` | `fieldMetadata()->listTabularFields()` | `GET /api/v1/meta/tables` |
+| `accountInformation()->metadataGetDetailsForListFields()` | `fieldMetadata()->listListFields()` | `GET /api/v1/meta/lists` |
+| `applicantTracking()->addNewCandidate()` | `applicantTracking()->createCandidate()` | `POST /api/v1/applicant_tracking/application` |
+| `applicantTracking()->addNewJobOpening()` | `applicantTracking()->createJobOpening()` | `POST /api/v1/applicant_tracking/job_opening` |
+| `applicantTracking()->getCompanyLocations()` | `applicantTracking()->listCompanyLocations()` | `GET /api/v1/applicant_tracking/locations` |
+| `applicantTracking()->postApplicantStatus()` | `applicantTracking()->updateApplicantStatus()` | `POST /api/v1/applicant_tracking/applications/{applicationId}/status` |
+| `applicantTracking()->postApplicationComment()` | `applicantTracking()->createApplicationComment()` | `POST /api/v1/applicant_tracking/applications/{applicationId}/comments` |
+| `benefits()->addEmployeeDependent()` | `benefits()->createEmployeeDependent()` | `POST /api/v1/employeedependents` |
+| `benefits()->getBenefitCoverages()` | `benefits()->listBenefitCoverages()` | `GET /api/v1/benefitcoverages` |
+| `benefits()->getBenefitDeductionTypes()` | `benefits()->listBenefitDeductionTypes()` | `GET /api/v1/benefits/settings/deduction_types/all` |
+| `benefits()->getEmployeeDependents()` | `benefits()->listEmployeeDependents()` | `GET /api/v1/employeedependents` |
+| `benefits()->getMemberBenefit()` | `benefits()->listMemberBenefitEvents()` | `GET /api/v1/benefit/member_benefit` |
+| `companyFiles()->addCompanyFileCategory()` | `companyFiles()->createCompanyFileCategory()` | `POST /api/v1/files/categories` |
+| `customReports()->getByReportId()` | `customReports()->getReportById()` | `GET /api/v1/custom-reports/{reportId}` |
+| `datasets()->getDataFromDataset()` | `datasets()->getDataFromDatasetV1()` | `POST /api/v1/datasets/{datasetName}` |
+| `datasets()->getDatasets()` | `datasets()->listDatasetsV1()` | `GET /api/v1/datasets` |
+| `datasets()->getFieldOptions()` | `datasets()->getFieldOptionsV1()` | `POST /api/v1/datasets/{datasetName}/field-options` |
+| `datasets()->getFieldsFromDataset()` | `datasets()->getFieldsFromDatasetV1()` | `GET /api/v1/datasets/{datasetName}/fields` |
+| `employeeFiles()->addEmployeeFileCategory()` | `employeeFiles()->createEmployeeFileCategory()` | `POST /api/v1/employees/files/categories` |
+| `employees()->addEmployee()` | `employees()->createEmployee()` | `POST /api/v1/employees` |
+| `employees()->getEmployeesList()` | `employees()->listEmployees()` | `GET /api/v1/employees` |
+| `goals()->getCanCreateGoal()` | `goals()->getGoalCreationPermission()` | `GET /api/v1/performance/employees/{employeeId}/goals/canCreateGoals` |
+| `goals()->getGoalComments()` | `goals()->listGoalComments()` | `GET /api/v1/performance/employees/{employeeId}/goals/{goalId}/comments` |
+| `goals()->getGoals()` | `goals()->listGoals()` | `GET /api/v1/performance/employees/{employeeId}/goals` |
+| `goals()->getGoalsAlignmentOptions()` | `goals()->getAlignableGoalOptions()` | `GET /api/v1/performance/employees/{employeeId}/goals/alignmentOptions` |
+| `goals()->getGoalsShareOptions()` | `goals()->listGoalShareOptions()` | `GET /api/v1/performance/employees/{employeeId}/goals/shareOptions` |
+| `goals()->postCloseGoal()` | `goals()->closeGoal()` | `POST /api/v1/performance/employees/{employeeId}/goals/{goalId}/close` |
+| `goals()->postGoal()` | `goals()->createGoal()` | `POST /api/v1/performance/employees/{employeeId}/goals` |
+| `goals()->postGoalComment()` | `goals()->createGoalComment()` | `POST /api/v1/performance/employees/{employeeId}/goals/{goalId}/comments` |
+| `goals()->postReopenGoal()` | `goals()->reopenGoal()` | `POST /api/v1/performance/employees/{employeeId}/goals/{goalId}/reopen` |
+| `goals()->putGoalComment()` | `goals()->updateGoalComment()` | `PUT /api/v1/performance/employees/{employeeId}/goals/{goalId}/comments/{commentId}` |
+| `goals()->putGoalMilestoneProgress()` | `goals()->updateGoalMilestoneProgress()` | `PUT /api/v1/performance/employees/{employeeId}/goals/{goalId}/milestones/{milestoneId}/progress` |
+| `goals()->putGoalProgress()` | `goals()->updateGoalProgress()` | `PUT /api/v1/performance/employees/{employeeId}/goals/{goalId}/progress` |
+| `goals()->putGoalSharedWith()` | `goals()->updateGoalSharing()` | `PUT /api/v1/performance/employees/{employeeId}/goals/{goalId}/sharedWith` |
+| `goals()->putGoalV1()` | `goals()->updateGoalV1()` | `PUT /api/v1/performance/employees/{employeeId}/goals/{goalId}` |
+| `goals()->putGoalV11()` | `goals()->updateGoalV11()` | `PUT /api/v1_1/performance/employees/{employeeId}/goals/{goalId}` |
+| `hours()->addTimeTrackingBulk()` | `hours()->createOrUpdateTimeTrackingHourRecords()` | `POST /api/v1/timetracking/record` |
+| `hours()->addTimeTrackingHourRecord()` | `hours()->createTimeTrackingHourRecord()` | `POST /api/v1/timetracking/add` |
+| `hours()->deleteTimeTrackingById()` | `hours()->deleteTimeTrackingHourRecord()` | `DELETE /api/v1/timetracking/delete/{id}` |
+| `hours()->editTimeTrackingRecord()` | `hours()->updateTimeTrackingRecord()` | `PUT /api/v1/timetracking/adjust` |
+| `lastChangeInformation()->getChangedEmployeeIds()` | `changeTracking()->getChangedEmployeeIds()` | `GET /api/v1/employees/changed` |
+| `tabularData()->addEmployeeTableRow()` | `employeeTables()->createTableRowV1()` | `POST /api/v1/employees/{id}/tables/{table}` |
+| `tabularData()->addEmployeeTableRowV1()` | `employeeTables()->createTableRowV11()` | `POST /api/v1_1/employees/{id}/tables/{table}` |
+| `tabularData()->deleteEmployeeTableRowV1()` | `employeeTables()->deleteEmployeeTableRow()` | `DELETE /api/v1/employees/{id}/tables/{table}/{rowId}` |
+| `tabularData()->getChangedEmployeeTableData()` | `changeTracking()->getChangedEmployeeTableData()` | `GET /api/v1/employees/changed/tables/{table}` |
+| `tabularData()->getEmployeeTableRow()` | `employeeTables()->getEmployeeTableData()` | `GET /api/v1/employees/{id}/tables/{table}` |
+| `tabularData()->updateEmployeeTableRow()` | `employeeTables()->updateTableRowV1()` | `POST /api/v1/employees/{id}/tables/{table}/{rowId}` |
+| `tabularData()->updateEmployeeTableRowV()` | `employeeTables()->updateTableRowV11()` | `POST /api/v1_1/employees/{id}/tables/{table}/{rowId}` |
+| `timeOff()->getAListOfWhoIsOut()` | `timeOff()->listWhosOut()` | `GET /api/v1/time_off/whos_out` |
+| `timeOff()->getTimeOffPolicies()` | `timeOff()->listTimeOffPolicies()` | `GET /api/v1/meta/time_off/policies` |
+| `timeOff()->getTimeOffTypes()` | `timeOff()->listTimeOffTypes()` | `GET /api/v1/meta/time_off/types` |
+| `timeOff()->timeOffAddATimeOff()` | `timeOff()->createTimeOff()` | `PUT /api/v1/employees/{employeeId}/time_off/request` |
+| `timeOff()->timeOffAddATimeOffHistoryItemForTimeOff()` | `timeOff()->createTimeOffHistory()` | `PUT /api/v1/employees/{employeeId}/time_off/history` |
+| `timeOff()->timeOffAdjustTimeOffBalance()` | `timeOff()->adjustTimeOffBalance()` | `PUT /api/v1/employees/{employeeId}/time_off/balance_adjustment` |
+| `timeOff()->timeOffAssignTimeOffPoliciesForAnEmployee()` | `timeOff()->assignTimeOffPoliciesV1()` | `PUT /api/v1/employees/{employeeId}/time_off/policies` |
+| `timeOff()->timeOffAssignTimeOffPoliciesForAnEmployeeV11()` | `timeOff()->assignTimeOffPoliciesV11()` | `PUT /api/v1_1/employees/{employeeId}/time_off/policies` |
+| `timeOff()->timeOffChangeARequestStatus()` | `timeOff()->updateTimeOffRequestStatus()` | `PUT /api/v1/time_off/requests/{requestId}/status` |
+| `timeOff()->timeOffEstimateFutureTimeOffBalances()` | `timeOff()->getTimeOffBalance()` | `GET /api/v1/employees/{employeeId}/time_off/calculator` |
+| `timeOff()->timeOffGetTimeOffRequests()` | `timeOff()->listTimeOffRequests()` | `GET /api/v1/time_off/requests` |
+| `timeOff()->timeOffListTimeOffPoliciesForEmployee()` | `timeOff()->listEmployeeTimeOffPoliciesV1()` | `GET /api/v1/employees/{employeeId}/time_off/policies` |
+| `timeOff()->timeOffListTimeOffPoliciesForEmployeeV11()` | `timeOff()->listEmployeeTimeOffPoliciesV11()` | `GET /api/v1_1/employees/{employeeId}/time_off/policies` |
+| `timeTracking()->addEditTimesheetClockEntries()` | `timeTracking()->createOrUpdateTimesheetClockEntries()` | `POST /api/v1/time_tracking/clock_entries/store` |
+| `timeTracking()->addEditTimesheetHourEntries()` | `timeTracking()->createOrUpdateTimesheetHourEntries()` | `POST /api/v1/time_tracking/hour_entries/store` |
+| `timeTracking()->addTimesheetClockInEntry()` | `timeTracking()->createTimesheetClockInEntry()` | `POST /api/v1/time_tracking/employees/{employeeId}/clock_in` |
+| `timeTracking()->addTimesheetClockOutEntry()` | `timeTracking()->createTimesheetClockOutEntry()` | `POST /api/v1/time_tracking/employees/{employeeId}/clock_out` |
+| `timeTracking()->getTimesheetEntries()` | `timeTracking()->listTimesheetEntries()` | `GET /api/v1/time_tracking/timesheet_entries` |
+| `training()->addNewEmployeeTrainingRecord()` | `training()->createEmployeeTrainingRecord()` | `POST /api/v1/training/record/employee/{employeeId}` |
+| `training()->addTrainingCategory()` | `training()->createTrainingCategory()` | `POST /api/v1/training/category` |
+| `training()->addTrainingType()` | `training()->createTrainingType()` | `POST /api/v1/training/type` |
+| `webhooks()->getMonitorFields()` | `webhooks()->listMonitorFields()` | `GET /api/v1/webhooks/monitor_fields` |
+| `webhooks()->getWebhookList()` | `webhooks()->listWebhooks()` | `GET /api/v1/webhooks` |
+| `webhooks()->getWebhookLogs()` | `webhooks()->listWebhookLogs()` | `GET /api/v1/webhooks/{id}/log` |
+| `webhooks()->postWebhook()` | `webhooks()->createWebhook()` | `POST /api/v1/webhooks` |
+| `webhooks()->putWebhook()` | `webhooks()->updateWebhook()` | `PUT /api/v1/webhooks/{id}` |
+
+</details>
+
+### 6. Other generated classes
+
+Many models were added, renamed or removed to match the spec. Fields typed as a union of plain types (for example the field `id` from `listFields()`, an int or a dotted string) are now returned as plain values instead of empty objects. If a model you import no longer exists, check `lib/Model/` or your IDE's autocomplete for its new name, and see [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
+
+---
+
+# Migrating from v1 to v2
 
 ## Table of Contents
 
@@ -19,26 +170,25 @@ This guide helps you migrate from the BambooHR PHP SDK v1 (or direct API usage) 
 ## ⚠️ Important Notes
 
 ### Return Types
-Many SDK methods return **arrays**, not objects. Always use array access:
+`getEmployee()` returns a `GetEmployeeResponse` model. Use its getters, or array access with the API field name:
 
 ```php
-// ✅ Correct
-$employee = $api->getEmployee('firstName,lastName', '123');
-echo $employee['firstName'];
-
-// ❌ Wrong - will cause fatal error
-echo $employee->getFirstName();
+$employee = $api->getEmployee('123', 'firstName,lastName,displayName');
+echo $employee->getFirstName();              // typed getter for a field the schema names
+echo $employee['firstName'];                 // array access by API field name also works
+echo $employee['displayName'];               // fields the schema does not name (incl. custom fields)
+print_r($employee->getAdditionalProperties());
 ```
 
 ### Parameter Order
-Some methods have **fields before ID** (different from v1):
+In SDK 3.0, `getEmployee()` takes the **employee ID first**, then the fields:
 
 ```php
-// ✅ Correct - fields first, then ID
-$employee = $api->getEmployee('firstName,lastName', '123');
-
-// ❌ Wrong - will fail
+// ✅ Correct (3.0+) - ID first, then fields
 $employee = $api->getEmployee('123', 'firstName,lastName');
+
+// ❌ Wrong in 3.0 - this is the 2.x order; it requests an employee whose ID is the field list
+$employee = $api->getEmployee('firstName,lastName', '123');
 ```
 
 ### Known SDK Limitations
@@ -230,7 +380,7 @@ $client = (new ApiClient())
     ->build();
 
 $employeesApi = $client->employees();
-$employee = $employeesApi->getEmployee('firstName,lastName,workEmail', '123');
+$employee = $employeesApi->getEmployee('123', 'firstName,lastName,workEmail');
 ```
 
 ### Creating/Updating Employees
@@ -364,7 +514,7 @@ use BhrSdk\ApiException;
 
 try {
     // Note: getEmployee returns array<string,mixed>, use array access
-    $employee = $employeesApi->getEmployee('firstName,lastName', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName');
     echo "Name: {$employee['firstName']} {$employee['lastName']}";
 } catch (ApiException $e) {
     $statusCode = $e->getCode();
@@ -534,7 +684,7 @@ The SDK provides **two approaches** for error handling: single catch with switch
 use BhrSdk\ApiException;
 
 try {
-    $employee = $employeesApi->getEmployee('firstName,lastName', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName');
     
 } catch (ApiException $e) {
     $statusCode = $e->getCode();
@@ -573,7 +723,7 @@ use BhrSdk\Exceptions\ResourceNotFoundException;
 use BhrSdk\Exceptions\RateLimitExceededException;
 
 try {
-    $employee = $employeesApi->getEmployee('firstName,lastName', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName');
     
 } catch (BadRequestException $e) {
     // 400 - Invalid request parameters
@@ -651,7 +801,7 @@ Each specific exception provides:
 
 ```php
 try {
-    $employee = $employeesApi->getEmployee('firstName,lastName', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName');
 } catch (BadRequestException $e) {
     echo "Error: {$e->getMessage()}\n\n";
     
@@ -681,7 +831,7 @@ function getEmployee($id) {
         ->forCompany('mycompany')
         ->build();
     
-    return $client->employees()->getEmployee('firstName,lastName', $id);
+    return $client->employees()->getEmployee($id, 'firstName,lastName');
 }
 ```
 
@@ -698,7 +848,7 @@ class BambooHRService {
     }
     
     public function getEmployee(string $id): array {
-        return $this->client->employees()->getEmployee('firstName,lastName', $id);
+        return $this->client->employees()->getEmployee($id, 'firstName,lastName');
     }
 }
 ```
@@ -766,7 +916,7 @@ $client->getConfig()->setRetryableStatusCodes([429, 500, 502, 503]);
 function manualRetry($api, $id) {
     for ($i = 0; $i < 3; $i++) {
         try {
-            return $api->getEmployee('firstName,lastName', $id);
+            return $api->getEmployee($id, 'firstName,lastName');
         } catch (ApiException $e) {
             if ($i === 2) throw $e;
             sleep(pow(2, $i));
@@ -815,7 +965,7 @@ class BambooHRClient implements BambooHRClientInterface {
     }
     
     public function getEmployee(string $id): array {
-        return $this->client->employees()->getEmployee('firstName,lastName', $id);
+        return $this->client->employees()->getEmployee($id, 'firstName,lastName');
     }
 }
 
@@ -910,7 +1060,7 @@ try {
     $employeesApi = $client->employees();
     
     // Get employee
-    $employee = $employeesApi->getEmployee('firstName,lastName,jobTitle', '123');
+    $employee = $employeesApi->getEmployee('123', 'firstName,lastName,jobTitle');
     echo "Employee: {$employee['firstName']} {$employee['lastName']}\n";
     
     // Update employee
@@ -975,7 +1125,7 @@ function updateStoredTokens(string $userId, string $accessToken, string $refresh
 | Task | Old (v1) | New (v2) |
 |------|----------|----------|
 | Initialize | `new BambooAPI($sub, $key)` | `(new ApiClient())->withApiKey($key)->forCompany($sub)->build()` |
-| Get Employee | `$bamboo->getEmployee($id)` | `$client->employees()->getEmployee($fields, $id)` |
+| Get Employee | `$bamboo->getEmployee($id)` | `$client->employees()->getEmployee($id, $fields)` |
 | Update Employee | `$bamboo->updateEmployee($id, $data)` | `$client->employees()->updateEmployee($id, $request)` |
 | OAuth | Not supported | `->withOAuth($token)` or `->withOAuthRefresh(...)` |
 | Error Handling | `BambooHTTPException` | `ApiException` |

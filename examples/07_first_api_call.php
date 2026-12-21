@@ -6,7 +6,7 @@
  * Perfect for beginners who want to make their first API call in minutes.
  *
  * Prerequisites:
- * - PHP 8.1 or higher
+ * - PHP 8.5 or higher
  * - Composer installed
  * - BambooHR account with API access
  * - API key from BambooHR (Settings > API Keys)
@@ -206,7 +206,7 @@ try {
 echo "\n=== What's Next? ===\n\n";
 echo "Now that you've made your first API call, here are some next steps:\n\n";
 echo "1. Get Specific Employee Data:\n";
-echo "   \$employee = \$employeesApi->getEmployee('firstName,lastName,workEmail', '123');\n";
+echo "   \$employee = \$employeesApi->getEmployee('123', 'firstName,lastName,workEmail');\n";
 echo "   echo \$employee['firstName'];\n\n";
 echo "2. Explore Other APIs:\n";
 echo "   - Time Off: \$client->timeOff()->getTimeOffRequests()\n";
